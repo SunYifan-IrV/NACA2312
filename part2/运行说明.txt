@@ -1,0 +1,12 @@
+﻿安装依赖
+python -m pip install -r requirements.txt
+
+生成完整结果
+python "翼型与压力系数计算.py" --panels 160 --alpha 0 4 8
+
+只生成几何
+python "翼型与压力系数计算.py" --geometry-only --out "翼型几何"
+
+默认输出至“计算结果”，坐标与长度按弦长归一化。
+面元从上表面后缘开始编号，经前缘沿下表面回到后缘。
+通过攻角和面元编号查找压力数据。更换工况时可通过 --out 指定新的输出目录。
