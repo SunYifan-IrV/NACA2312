@@ -1,0 +1,40 @@
+NACA 2312 第 5 部分：流体质点时间线
+
+1. 目录结构
+   part1_vortex_panel/        第 1 部分求解器（geometry.py、vortex_panel.py）
+   part5_timeline/            本目录
+     part5_particle_timeline.py
+     timeline_core.py
+     计算结果/数据/           CSV
+     计算结果/图表/           PNG
+
+2. 安装依赖（如尚未安装）
+   python -m pip install -r requirements.txt
+
+3. 运行主算例（α=4°，N=320，s0=0.005c）
+   cd part5_timeline
+   python part5_particle_timeline.py
+
+4. 可选参数
+   --alpha 8          主算例攻角（度）
+   --panels 320       主算例总面元数（偶数）
+   --s0 0.005         距驻点的释放弧长（c 的倍数）
+   --eps 0.0005       二维校验的离壁距离（c 的倍数）
+   --out 另一组结果   输出目录
+   --no-sweep         跳过攻角扫描、网格和起点敏感性（只算主算例）
+
+5. 主要输出
+   计算结果/数据/到达时间_主算例.csv
+   计算结果/数据/到达时间_攻角扫描.csv
+   计算结果/数据/网格收敛.csv
+   计算结果/数据/起点敏感性.csv
+   计算结果/数据/二维追踪验证.csv
+   计算结果/图表/图1_表面速度与驻点.png
+   计算结果/图表/图2_流体质点时间线.png
+   计算结果/图表/图3_到达时间随攻角变化.png
+   计算结果/图表/图4_网格与起点敏感性.png
+
+6. 说明
+   时间无量纲化 t* = t U_inf / c；坐标与弧长按弦长归一化。
+   起始释放点取距驻点等弧长 s0；驻点处 V=0，不能直接作为有限时间积分下限。
+   详细方法、结果和报告正文见 README.md、第五部分_结果与分析.md。
