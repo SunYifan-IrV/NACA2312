@@ -6,7 +6,7 @@ import os
 import sys
 
 for key in ("MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS"):
-    os.environ[key] = "1"
+    os.environ.setdefault(key, "1")
 
 import numpy as np
 HERE = Path(__file__).resolve().parent
@@ -23,6 +23,10 @@ USE_PART1 = all((PART1 / f).is_file() for f in ("geometry.py", "vortex_panel.py"
 # 一、薄翼理论、压力积分与数据处理
 def thin_constants(m=0.02, p=0.30, order=40):
     """在最大弯度处分段做 Gauss-Legendre 积分，避免跨越斜率导数的跳变。"""
+    if m == 0.0 or p == 0.0:
+        return dict(I0=0.0, I1=0.0, I2=0.0, A1=0.0, A2=0.0,
+                    alpha0_rad=0.0, alpha0_deg=0.0,
+                    Cm_c4=0.0, slope_per_deg=np.pi**2/90)
     z, w = np.polynomial.legendre.leggauss(order)
     split = np.arccos(1 - 2*p)
     I = np.zeros(3)

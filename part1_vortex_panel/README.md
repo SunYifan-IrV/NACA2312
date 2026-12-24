@@ -65,7 +65,7 @@ python example_naca2312.py --panels 160 --alpha 0 4 8
 - `speed`：切向速度 `V_t/V_inf` `(N,)`
 - `cp`：压力系数 `(N,)`
 - `normal_error` / `kutta_error`：残差
-- `circulation`：总环量 Γ = ∮γ ds（弦长归一、`V_inf=1` 下 `C_L = 2Γ`）
+- `circulation`：总环量 Γ = ∮γ ds（弦长归一、`V_inf=1` 下 `C_L = -2Γ`）
 
 ### 最小调用示例
 

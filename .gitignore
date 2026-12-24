@@ -1,0 +1,15 @@
+# Python bytecode & caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# Local Matplotlib cache & temporary rerun output
+_mplconfig/
+rerun/
+
+# OS / editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+~$*

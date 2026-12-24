@@ -30,7 +30,6 @@ except ImportError:  # 本工作区自带的离线绘图依赖
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-from matplotlib.lines import Line2D
 
 from part1_vortex_panel.geometry import panel_nodes
 from part1_vortex_panel.vortex_panel import panel_geometry, solve_full
@@ -44,7 +43,8 @@ GRID = "#d7dee5"
 
 plt.rcParams.update({
     "font.family": "sans-serif",
-    "font.sans-serif": ["Microsoft YaHei", "SimHei", "DejaVu Sans"],
+    "font.sans-serif": ["Microsoft YaHei", "SimHei", "Noto Sans CJK SC",
+                        "Source Han Sans SC", "PingFang SC", "WenQuanYi Zen Hei", "DejaVu Sans"],
     "font.size": 10.5,
     "mathtext.fontset": "stix",
     "axes.spines.top": False,
@@ -400,9 +400,9 @@ def compute_grid(N_values, alpha, s0):
 
 
 def compute_s0_sensitivity(N, alpha, s0_values):
+    case = solve_case(N, alpha)
     rows = []
     for s0 in s0_values:
-        case = solve_case(N, alpha)
         bu, bl = make_branches(case, s0)
         s = branch_summary(case, bu, bl, s0)
         rows.append({
@@ -476,10 +476,12 @@ def main():
     args = parser.parse_args()
     if args.panels < 8 or args.panels % 2:
         parser.error("--panels 必须是不小于 8 的偶数")
-    if not (0.0 < args.s0):
-        parser.error("--s0 必须为正")
-    if not (0.0 < args.eps):
-        parser.error("--eps 必须为正")
+    if not np.isfinite(args.alpha):
+        parser.error("--alpha 必须是有限数值")
+    if not (np.isfinite(args.s0) and 0.0 < args.s0 < 1.0):
+        parser.error("--s0 必须是 (0, 1) 内的有限数值")
+    if not (np.isfinite(args.eps) and 0.0 < args.eps):
+        parser.error("--eps 必须是有限正数")
 
     data_dir = args.out / "数据"
     fig_dir = args.out / "图表"
@@ -519,7 +521,7 @@ def main():
     )
 
     # 时间线曲线和等时标记
-    for name, branch, color in (("上分支", bu, BLUE), ("下分支", bl, RED)):
+    for name, branch in (("上分支", bu), ("下分支", bl)):
         curve = timeline_curve(branch, case["nodes"], case["s_nodes"])
         rows = []
         for j in range(len(curve["t"])):

@@ -13,9 +13,13 @@ import numpy as np
 def airfoil(n, m=0.02, p=0.30, thickness=0.12):
     """Return the camber stations and both surfaces in LE-to-TE order."""
     x = (1 - np.cos(np.linspace(0, np.pi, n + 1))) / 2
-    yc = np.where(x <= p, m / p**2 * (2*p*x - x*x),
-                  m / (1-p)**2 * (1 - 2*p + 2*p*x - x*x))
-    slope = np.where(x <= p, 2*m/p**2 * (p-x), 2*m/(1-p)**2 * (p-x))
+    if m == 0.0 or p == 0.0:
+        yc = np.zeros_like(x)
+        slope = np.zeros_like(x)
+    else:
+        yc = np.where(x <= p, m / p**2 * (2*p*x - x*x),
+                      m / (1-p)**2 * (1 - 2*p + 2*p*x - x*x))
+        slope = np.where(x <= p, 2*m/p**2 * (p-x), 2*m/(1-p)**2 * (p-x))
     yt = 5*thickness * (0.2969*np.sqrt(x) - 0.1260*x - 0.3516*x**2
                         + 0.2843*x**3 - 0.1036*x**4)
     yt[-1] = 0

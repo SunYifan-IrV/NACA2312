@@ -11,7 +11,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 for name in ("OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "OMP_NUM_THREADS"):
-    os.environ[name] = "1"
+    os.environ.setdefault(name, "1")
 
 import numpy as np
 import matplotlib
@@ -214,7 +214,9 @@ BLUE, RED, TEAL, INK = "#17558b", "#c54b20", "#00786c", "#20364a"
 COLORS = ["#b93e1c", "#cc7b00", "#9650a0", "#107f70", "#3477b6", "#5961aa", "#122f50"]
 STYLES = ["--", "-.", ":", "--", "-.", ":", "-"]
 plt.rcParams.update({
-    "font.family": "sans-serif", "font.sans-serif": ["Microsoft YaHei", "SimHei", "DejaVu Sans"],
+    "font.family": "sans-serif",
+    "font.sans-serif": ["Microsoft YaHei", "SimHei", "Noto Sans CJK SC",
+                        "Source Han Sans SC", "PingFang SC", "WenQuanYi Zen Hei", "DejaVu Sans"],
     "font.size": 11, "mathtext.fontset": "stix", "axes.spines.top": False,
     "axes.spines.right": False, "text.color": INK, "axes.labelcolor": INK,
     "axes.edgecolor": "#92a1af", "xtick.color": INK, "ytick.color": INK,

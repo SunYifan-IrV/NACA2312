@@ -21,6 +21,8 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from part1_vortex_panel.vortex_panel import induced_velocity
+
 
 @dataclass
 class Branch:
@@ -74,7 +76,8 @@ def make_branch(
         v = np.abs(speed[mask])
         order = np.argsort(tau)
         tau, v = tau[order], v[order]
-        # TE endpoint at s = 0; its speed is taken as the first-panel value.
+        # TE endpoint at s = 0; its speed is approximated by the first-panel
+        # control-point value to avoid the finite-angle TE stagnation singularity.
         tau_end = s_stag
         v_end = abs(speed[0])
     elif name == "L":
@@ -113,12 +116,12 @@ def _integrate_piecewise_linear(tau: np.ndarray, v: np.ndarray, tau0: float, tau
         raise RuntimeError("non-positive speed on the branch")
     dv = np.diff(vv)
     dtau = np.diff(grid)
-    dt = np.empty_like(dtau)
-    for j in range(len(dtau)):
-        if abs(dv[j]) < 1e-13 * max(vv[j], vv[j + 1]):
-            dt[j] = dtau[j] / (0.5 * (vv[j] + vv[j + 1]))
-        else:
-            dt[j] = dtau[j] * np.log(vv[j + 1] / vv[j]) / dv[j]
+    v_lo, v_hi = vv[:-1], vv[1:]
+    small = np.abs(dv) < 1e-13 * np.maximum(v_lo, v_hi)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        dt_log = dtau * np.log(v_hi / v_lo) / dv
+    dt_mid = dtau / (0.5 * (v_lo + v_hi))
+    dt = np.where(small, dt_mid, dt_log)
     t = np.r_[0.0, np.cumsum(dt)]
     return grid, vv, t
 
@@ -132,7 +135,6 @@ def integrate_branch(branch: Branch, tau0: float) -> Branch:
     )
     branch.tau0 = float(tau0)
     branch.tau_grid = tau_grid
-    branch.v = branch.v
     branch.t = t_grid
     return branch
 
@@ -167,13 +169,19 @@ def branch_outward_normal_at_s(s_value: float, lengths: np.ndarray, tangents: np
 
 def flow_velocity(points: np.ndarray, nodes: np.ndarray, gamma: np.ndarray, alpha_deg: float):
     """Total velocity (freestream + panel induction) at arbitrary field points."""
-    from part1_vortex_panel.vortex_panel import induced_velocity
-
     points = np.atleast_2d(np.asarray(points, dtype=float))
     v_ind = induced_velocity(points, nodes, gamma)
     alpha = np.deg2rad(alpha_deg)
     freestream = np.array([np.cos(alpha), np.sin(alpha)])
     return freestream[None, :] + v_ind
+
+
+def _safe_step_velocity(p: np.ndarray, nodes: np.ndarray, gamma: np.ndarray, alpha_deg: float):
+    v = flow_velocity(p[None, :], nodes, gamma, alpha_deg)[0]
+    n = float(np.linalg.norm(v))
+    if not np.isfinite(n) or n < 1e-12:
+        raise RuntimeError(f"particle encountered near-stagnation or non-finite velocity at {p}")
+    return v / n, 1.0 / n
 
 
 def track_from_surface(
@@ -197,23 +205,17 @@ def track_from_surface(
     x_prev = p[0]
     t_prev = 0.0
     for _ in range(int(max_tau / step) + 1):
-        v1 = flow_velocity(p[None, :], nodes, gamma, alpha_deg)[0]
-        n1 = np.linalg.norm(v1)
-        k1r, k1t = v1 / n1, 1.0 / n1
+        k1r, k1t = _safe_step_velocity(p, nodes, gamma, alpha_deg)
         p2 = p + 0.5 * step * k1r
-        v2 = flow_velocity(p2[None, :], nodes, gamma, alpha_deg)[0]
-        n2 = np.linalg.norm(v2)
-        k2r, k2t = v2 / n2, 1.0 / n2
+        k2r, k2t = _safe_step_velocity(p2, nodes, gamma, alpha_deg)
         p3 = p + 0.5 * step * k2r
-        v3 = flow_velocity(p3[None, :], nodes, gamma, alpha_deg)[0]
-        n3 = np.linalg.norm(v3)
-        k3r, k3t = v3 / n3, 1.0 / n3
+        k3r, k3t = _safe_step_velocity(p3, nodes, gamma, alpha_deg)
         p4 = p + step * k3r
-        v4 = flow_velocity(p4[None, :], nodes, gamma, alpha_deg)[0]
-        n4 = np.linalg.norm(v4)
-        k4r, k4t = v4 / n4, 1.0 / n4
+        k4r, k4t = _safe_step_velocity(p4, nodes, gamma, alpha_deg)
         p_new = p + step / 6.0 * (k1r + 2 * k2r + 2 * k3r + k4r)
         t_new = t + step / 6.0 * (k1t + 2 * k2t + 2 * k3t + k4t)
+        if not np.all(np.isfinite(p_new)):
+            raise RuntimeError(f"non-finite particle position during tracking at {p}")
         if x_prev < 1.0 <= p_new[0]:
             fraction = (1.0 - x_prev) / (p_new[0] - x_prev)
             t_cross = t_prev + fraction * (t_new - t_prev)

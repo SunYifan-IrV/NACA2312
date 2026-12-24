@@ -61,7 +61,10 @@ def _local_coordinates(eval_points, nodes, tangents, normals, lengths):
     x = np.einsum("mjk,jk->mj", displacement, tangents)
     y = np.einsum("mjk,jk->mj", displacement, normals)
     angle = np.arctan2(y, x - lengths) - np.arctan2(y, x)
-    log_ratio = np.log(np.hypot(x, y) / np.hypot(x - lengths, y))
+    r1 = np.hypot(x, y)
+    r2 = np.hypot(x - lengths, y)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        log_ratio = np.log(r1 / r2)
     return x, y, angle, log_ratio
 
 
@@ -83,6 +86,17 @@ def _assemble_velocity(x, y, angle, log_ratio, tangents, normals, lengths):
     return velocity
 
 
+def _influence_velocity_with_geometry(nodes, centers, lengths, tangents, normals):
+    """使用预计算的面板几何量组装控制点速度影响矩阵。"""
+    x, y, angle, log_ratio = _local_coordinates(centers, nodes, tangents, normals, lengths)
+    diag = np.diag_indices(len(lengths))
+    x[diag] = lengths / 2
+    y[diag] = 0.0
+    angle[diag] = -np.pi
+    log_ratio[diag] = 0.0
+    return _assemble_velocity(x, y, angle, log_ratio, tangents, normals, lengths)
+
+
 def influence_velocity(nodes):
     """速度影响矩阵（控制点版本）。
 
@@ -92,13 +106,7 @@ def influence_velocity(nodes):
     """
     nodes = np.asarray(nodes, dtype=float)
     centers, lengths, tangents, normals = panel_geometry(nodes)
-    x, y, angle, log_ratio = _local_coordinates(centers, nodes, tangents, normals, lengths)
-    diag = np.diag_indices(len(lengths))
-    x[diag] = lengths / 2
-    y[diag] = 0.0
-    angle[diag] = -np.pi
-    log_ratio[diag] = 0.0
-    return _assemble_velocity(x, y, angle, log_ratio, tangents, normals, lengths)
+    return _influence_velocity_with_geometry(nodes, centers, lengths, tangents, normals)
 
 
 def influence_velocity_at(points, nodes):
@@ -111,7 +119,18 @@ def influence_velocity_at(points, nodes):
     nodes = np.asarray(nodes, dtype=float)
     _, lengths, tangents, normals = panel_geometry(nodes)
     x, y, angle, log_ratio = _local_coordinates(points, nodes, tangents, normals, lengths)
+    if not np.all(np.isfinite(log_ratio)):
+        raise ValueError("评价点恰好落在面元节点上，存在对数奇点（r1=0 或 r2=0）")
     return _assemble_velocity(x, y, angle, log_ratio, tangents, normals, lengths)
+
+
+def _assemble_system_with_geometry(nodes, centers, lengths, tangents, normals):
+    """使用预计算的面板几何量组装 (N+1)x(N+1) 线性方程组。"""
+    velocity = _influence_velocity_with_geometry(nodes, centers, lengths, tangents, normals)
+    normal_matrix = np.einsum("ijk,ik->ij", velocity, normals)  # (N, N+1)
+    system = np.vstack((normal_matrix, np.zeros(normal_matrix.shape[1])))
+    system[-1, [0, -1]] = 1.0  # Kutta 条件
+    return system, velocity
 
 
 def assemble_system(nodes):
@@ -124,11 +143,8 @@ def assemble_system(nodes):
         velocity : (N, N+1, 2) 速度影响矩阵
     """
     nodes = np.asarray(nodes, dtype=float)
-    _, _, tangents, normals = panel_geometry(nodes)
-    velocity = influence_velocity(nodes)
-    normal_matrix = np.einsum("ijk,ik->ij", velocity, normals)  # (N, N+1)
-    system = np.vstack((normal_matrix, np.zeros(normal_matrix.shape[1])))
-    system[-1, [0, -1]] = 1.0  # Kutta 条件
+    centers, lengths, tangents, normals = panel_geometry(nodes)
+    system, velocity = _assemble_system_with_geometry(nodes, centers, lengths, tangents, normals)
     return system, velocity, tangents, normals
 
 
@@ -174,8 +190,8 @@ def solve_full(nodes, alpha_deg):
         circulation : float   总环量 Γ = ∮γ ds（逆时针为正；弦长归一、V_inf=1 下 C_L = -2Γ）
     """
     nodes = np.asarray(nodes, dtype=float)
-    system, velocity, tangents, normals = assemble_system(nodes)
-    centers, lengths, _, _ = panel_geometry(nodes)
+    centers, lengths, tangents, normals = panel_geometry(nodes)
+    system, velocity = _assemble_system_with_geometry(nodes, centers, lengths, tangents, normals)
     alpha = np.deg2rad(alpha_deg)
     freestream = np.array([np.cos(alpha), np.sin(alpha)])
     normal_matrix = system[:-1]

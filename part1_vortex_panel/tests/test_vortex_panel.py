@@ -3,7 +3,6 @@
 可直接运行（python tests/test_vortex_panel.py），也可用 pytest 收集。
 """
 
-import os
 import sys
 from pathlib import Path
 
@@ -12,16 +11,15 @@ import numpy as np
 # 将本目录的父目录加入 sys.path，以便导入 vortex_panel / geometry
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from geometry import naca4_coordinates, panel_nodes          # noqa: E402
+from geometry import panel_nodes                             # noqa: E402
 from vortex_panel import (                                   # noqa: E402
     assemble_system,
     induced_velocity,
-    panel_geometry,
     solve_full,
 )
 
 # 第 2 部分压力系数数据（回归基准，若存在）
-PART2_CP = Path(__file__).resolve().parents[2] / "NACA2312第二部分" / "计算结果" / "压力系数数据.csv"
+PART2_CP = Path(__file__).resolve().parents[2] / "part2" / "计算结果" / "压力系数数据.csv"
 
 
 def test_dimensions():
@@ -59,8 +57,13 @@ def _load_part2_cp(alpha_deg, path):
 def test_regression_vs_part2():
     """与第 2 部分 160 面元、α=0/4/8° 的 Cp 数据回归比对（存在 CSV 时）。"""
     if not PART2_CP.exists():
-        print(f"[skip] 未找到第 2 部分数据：{PART2_CP}")
-        return
+        msg = f"未找到第 2 部分数据：{PART2_CP}"
+        try:
+            import pytest
+            pytest.skip(msg)
+        except ImportError:
+            print(f"[skip] {msg}")
+            return
     nodes = panel_nodes(80)  # 160 面元，与第 2 部分一致
     for alpha in (0.0, 4.0, 8.0):
         res = solve_full(nodes, alpha)

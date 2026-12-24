@@ -5,7 +5,7 @@
 
 说明：
     - 生成 NACA 2312 几何（余弦分布、闭合尾缘），组装影响系数矩阵并求解；
-    - 打印每个攻角下的升力系数（C_L=2Γ）、上/下表面最低 Cp 及位置、残差；
+    - 打印每个攻角下的升力系数（C_L=-2Γ）、上/下表面最低 Cp 及位置、残差；
     - 输出 Cp 分布图与 CSV（Cp 数据、涡强分布、影响系数矩阵）。
 """
 
@@ -53,9 +53,10 @@ def main():
     print(f"影响系数矩阵维度    = {system.shape}（前 N 行法向条件 + 1 行 Kutta 条件）")
     print(f"速度影响矩阵维度    = {velocity.shape}")
 
-    # 保存影响系数矩阵（法向部分 A，N x (N+1)）供检查
+    # 保存完整影响系数矩阵（含 Kutta 条件行，(N+1) x (N+1)）供检查
     np.savetxt(args.out / "影响系数矩阵A.csv", system, delimiter=",",
-               header="A[i,k] = n_i · V_ik，末行为 Kutta 条件行（无表头行号）", comments="")
+               header="A[i,k] = n_i · V_ik，末行为 Kutta 条件行（无表头行号）",
+               comments="", encoding="utf-8-sig")
 
     fig, ax = plt.subplots(figsize=(7, 5))
     summary_rows = []

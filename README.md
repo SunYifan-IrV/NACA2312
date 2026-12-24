@@ -86,7 +86,7 @@ python -B part5_timeline/part5_particle_timeline.py --out rerun/part5
 - 第 3 部分可用 `--stage compute`、`--stage analyze` 或 `--stage plot` 分步运行。分析和绘图需读取计算阶段产生的数据。指定 `--out` 时，CSV 写到该目录，图片默认写到其 `图表/` 下。
 - 第 4 部分可用 `--plot-only` 重画指定输出目录内的数据，或加 `--svg` 额外导出矢量图。
 - 第 5 部分可用 `--alpha`、`--panels`、`--s0`、`--eps` 调整主算例。加 `--no-sweep` 可只跑主算例及其二维校验。
-- 第 1 部分的自检命令为 `python -B part1_vortex_panel/tests/test_vortex_panel.py`。现有脚本按旧目录名查找第 2 部分 CSV，会跳过该回归项。人工复核可按攻角与面元编号对照第 1、2 部分压力结果。
+- 第 1 部分的自检命令为 `python -B part1_vortex_panel/tests/test_vortex_panel.py`，已正确指向 `part2/计算结果/压力系数数据.csv` 并执行回归校验。
 
 ## 数据与图表索引
 

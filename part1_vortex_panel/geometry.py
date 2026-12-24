@@ -1,6 +1,6 @@
 """NACA 四位数字翼型坐标生成（与第 2 部分一致的最小实现）。
 
-说明：翼型几何与面元划分由第 2 部分（`NACA2312第二部分/翼型与压力系数计算.py`）负责，
+说明：翼型几何与面元划分由第 2 部分（`part2/翼型与压力系数计算.py`）负责，
 本文件仅为让第 1 部分的示例算例与回归测试可独立运行而提供同式实现；
 请以第 2 部分为准，勿在此处改动参数。
 
@@ -29,10 +29,14 @@ def naca4_coordinates(n, m=0.02, p=0.30, thickness=0.12):
     (camber, upper, lower) : 每个为 (n+1, 2) 的 ndarray，列 [x, y]。
     """
     x = (1 - np.cos(np.linspace(0, np.pi, n + 1))) / 2
-    yc = np.where(x <= p, m / p**2 * (2 * p * x - x**2),
-                  m / (1 - p)**2 * (1 - 2 * p + 2 * p * x - x**2))
-    slope = np.where(x <= p, 2 * m / p**2 * (p - x),
-                     2 * m / (1 - p)**2 * (p - x))
+    if m == 0.0 or p == 0.0:
+        yc = np.zeros_like(x)
+        slope = np.zeros_like(x)
+    else:
+        yc = np.where(x <= p, m / p**2 * (2 * p * x - x**2),
+                      m / (1 - p)**2 * (1 - 2 * p + 2 * p * x - x**2))
+        slope = np.where(x <= p, 2 * m / p**2 * (p - x),
+                         2 * m / (1 - p)**2 * (p - x))
     yt = 5 * thickness * (0.2969 * np.sqrt(x) - 0.1260 * x - 0.3516 * x**2
                           + 0.2843 * x**3 - 0.1036 * x**4)
     yt[-1] = 0.0  # 闭合尾缘
